@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>Arena Clash — Multiplayer</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#121b2d;--line:#263650;--muted:#9aabc5;--cyan:#64d8ff;--text:#eef5ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1b3457 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,Segoe UI,sans-serif}
+button,input{font:inherit}button{border:0;border-radius:10px;padding:11px 16px;background:var(--cyan);color:#07111c;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}input{background:#0b1220;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px;width:100%;outline:none}input:focus{border-color:var(--cyan)}
+.wrap{max-width:1180px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}.brand{font-size:22px;font-weight:900;letter-spacing:.1em}.brand span{color:var(--cyan)}.pill{border:1px solid var(--line);border-radius:30px;padding:6px 11px;color:var(--muted);font-size:12px}
+.panel{background:linear-gradient(145deg,#152139,#101827);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 16px 45px #0003}h1,h2,p{margin-top:0}h1{font-size:clamp(30px,5vw,48px);line-height:1.04;margin-bottom:12px}h2{font-size:18px;margin-bottom:14px}.muted{color:var(--muted)}.lobby{max-width:660px;margin:7vh auto}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}.field{display:grid;gap:7px}.full{grid-column:1/-1}.secondary{background:#263750;color:var(--text)}.hidden{display:none!important}.gamehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.gamegrid{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:16px}.canvasbox{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#091322}.canvasbox canvas{display:block;width:100%;height:auto;touch-action:none}.side{display:grid;gap:14px;align-content:start}.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #26344a}.playerrow{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #26344a}.dot{width:10px;height:10px;border-radius:50%;flex:none}.playerrow b{margin-left:auto}.notice{color:var(--cyan);min-height:20px;margin-top:10px;font-size:13px}.overlay{position:absolute;inset:0;background:#07101de8;display:grid;place-items:center;padding:18px;text-align:center}.overlayinner{max-width:480px}.votegrid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}.votegrid button{background:#263750;color:var(--text);border:1px solid #435775}.votegrid button.selected{background:var(--cyan);color:#06121c}.hint{font-size:12px;color:var(--muted);margin:12px 0 0}.mobile-controls{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,48px);gap:5px;justify-content:center;margin-top:14px}.mobile-controls button{padding:0;background:#263750;color:white;touch-action:none;user-select:none}.mobile-controls button[data-key=up]{grid-column:2}.mobile-controls button[data-key=left]{grid-column:1;grid-row:2}.mobile-controls button[data-key=down]{grid-column:2;grid-row:2}.mobile-controls button[data-key=right]{grid-column:3;grid-row:2}
+@media(max-width:800px){.gamegrid{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.wrap{padding:14px}}
+@media(max-width:560px){.formgrid,.side{grid-template-columns:1fr}.lobby{margin:4vh auto}.top{align-items:flex-start;flex-direction:column}.mobile-controls{display:grid}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand">ARENA <span>CLASH</span></div><div class="pill">ONLINE MULTIPLAYER · UP TO 10 PLAYERS</div></header>
+
+<section id="lobby" class="panel lobby">
+  <p class="muted">REAL-TIME ARENA · TACTICAL ROUND VOTES</p>
+  <h1>Enter the <span style="color:var(--cyan)">arena.</span></h1>
+  <p class="muted">Collect glowing energy orbs, outscore your rivals and vote on the next round's modifier. Create a private room or join a friend.</p>
+  <div class="formgrid">
+    <label class="field full">Player name<input id="name" maxlength="16" autocomplete="nickname" placeholder="Enter a nickname" value="Player"></label>
+    <div class="field"><span>Create a room</span><button id="create">Create room</button></div>
+    <div class="field"><span>Join with room code</span><input id="roomCode" maxlength="6" placeholder="6-CHAR CODE"><button id="join" class="secondary">Join room</button></div>
+  </div>
+  <div id="lobbyNotice" class="notice" role="status"></div>
+  <p class="hint">The multiplayer server must be running. This HTML file is the browser client; it does not host the game server itself.</p>
+</section>
+
+<section id="game" class="hidden">
+  <div class="gamehead">
+    <div><div class="muted" style="font-size:12px">ROOM CODE</div><strong id="roomLabel" style="font-size:22px;letter-spacing:.12em">------</strong> <button id="copy" class="secondary" style="padding:6px 9px">Copy</button></div>
+    <div class="pill" id="phaseLabel">WAITING IN LOBBY</div>
+  </div>
+  <div class="gamegrid">
+    <main class="panel">
+      <div class="gamehead"><div><h2 style="margin:0">Energy arena</h2><div class="muted" style="font-size:12px">WASD / arrow keys / touch controls</div></div><div id="timer" class="pill">LOBBY</div></div>
+      <div class="canvasbox">
+        <canvas id="arena" width="900" height="560" aria-label="Multiplayer game arena"></canvas>
+        <div id="overlay" class="overlay"><div class="overlayinner"><h2 id="overlayTitle">Waiting for players</h2><p id="overlayText" class="muted">Share your room code with friends.</p><button id="start" class="hidden">Start game</button><div id="voteButtons" class="votegrid hidden"></div></div></div>
+      </div>
+      <div class="mobile-controls" aria-label="Touch movement controls">
+        <button data-key="up" aria-label="Move up">▲</button><button data-key="left" aria-label="Move left">◀</button><button data-key="down" aria-label="Move down">▼</button><button data-key="right" aria-label="Move right">▶</button>
+      </div>
+      <p class="hint">Collect cyan energy orbs. Your movement and score are processed by the server.</p>
+    </main>
+    <aside class="side">
+      <div class="panel"><h2>Room status</h2><div class="stat"><span class="muted">Players</span><b id="playerCount">0 / 10</b></div><div class="stat"><span class="muted">Round</span><b id="round">—</b></div><div class="stat"><span class="muted">Modifier</span><b id="modifier">Normal</b></div><div class="stat"><span class="muted">Your score</span><b id="myScore">0</b></div><div id="gameNotice" class="notice" role="status"></div></div>
+      <div class="panel"><h2>Leaderboard</h2><div id="leaderboard" class="muted">Players will appear here.</div></div>
+    </aside>
+  </div>
+</section>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const socket = io();
+  const canvas = $("arena"), ctx = canvas.getContext("2d");
+  const modifiers = [
+    ["double","Double Energy"],["rapid","Rapid Spawn"],["speed","Speed Boost"]
+  ];
+  let myId = null, roomCode = null, state = null, keys = {};
+  const keyMap = {w:"up",ArrowUp:"up",s:"down",ArrowDown:"down",a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right"};
+
+  function notice(id, message){ $(id).textContent = message || ""; }
+  $("create").addEventListener("click", () => socket.emit("createRoom",{name:$("name").value}));
+  $("join").addEventListener("click", () => socket.emit("joinRoom",{name:$("name").value,code:$("roomCode").value.trim().toUpperCase()}));
+  $("start").addEventListener("click", () => socket.emit("startGame"));
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(roomCode); notice("gameNotice","Room code copied."); }
+    catch { notice("gameNotice","Share this code: "+roomCode); }
+  });
+
+  socket.on("connect", () => notice("lobbyNotice","Connected. Create a room or join a friend."));
+  socket.on("disconnect", () => { notice("gameNotice","Connection lost. Reconnecting…"); });
+  socket.on("connect_error", () => notice("lobbyNotice","Cannot reach the game server. Start the Node.js server and reload."));
+  socket.on("joined", data => {
+    myId=data.playerId; roomCode=data.code;
+    $("lobby").classList.add("hidden"); $("game").classList.remove("hidden");
+    $("roomLabel").textContent=roomCode;
+  });
+  socket.on("notice", msg => { notice("lobbyNotice",msg); notice("gameNotice",msg); });
+  socket.on("errorMessage", msg => { notice("lobbyNotice",msg); notice("gameNotice",msg); });
+  socket.on("state", next => { state=next; render(); draw(); });
+
+  function render(){
+    if(!state)return;
+    $("playerCount").textContent=state.players.length+" / 10";
+    $("round").textContent=state.round || "—";
+    $("timer").textContent=state.phase==="lobby"?"LOBBY":"00:"+String(state.timeLeft).padStart(2,"0");
+    const mod={normal:"Normal",double:"Double Energy",rapid:"Rapid Spawn",speed:"Speed Boost"};
+    $("modifier").textContent=mod[state.modifier]||"Normal";
+    const me=state.players.find(p=>p.id===myId); $("myScore").textContent=me?me.score:0;
+    $("leaderboard").replaceChildren();
+    [...state.players].sort((a,b)=>b.score-a.score).forEach(p=>{
+      const row=document.createElement("div"); row.className="playerrow";
+      const dot=document.createElement("span"); dot.className="dot"; dot.style.background=p.color;
+      const name=document.createElement("span"); name.textContent=(p.id===myId?"You · ":"")+p.name;
+      const score=document.createElement("b"); score.textContent=p.score;
+      row.append(dot,name,score); $("leaderboard").append(row);
+    });
+    const lobby=state.phase==="lobby", voting=state.phase==="vote", playing=state.phase==="playing";
+    $("phaseLabel").textContent=lobby?"WAITING IN LOBBY":voting?"TACTICAL VOTE":"ROUND "+state.round;
+    $("overlay").classList.toggle("hidden",playing);
+    $("start").classList.toggle("hidden",!(lobby&&state.hostId===myId));
+    $("overlayTitle").textContent=lobby?"Waiting for players":voting?"Choose the next modifier":"";
+    $("overlayText").textContent=lobby?"Share the room code. The host can start when everyone is ready.":voting?"Vote for the next round's special rule. Voting ends in "+state.timeLeft+" seconds.":"";
+    $("voteButtons").classList.toggle("hidden",!voting);
+    if(voting){
+      $("voteButtons").replaceChildren();
+      modifiers.forEach(([id,label])=>{
+        const b=document.createElement("button"); b.textContent=label;
+        if(state.votes[myId]===id)b.classList.add("selected");
+        b.addEventListener("click",()=>socket.emit("vote",id)); $("voteButtons").append(b);
+      });
+    }
+  }
+
+  function draw(){
+    if(!state)return;
+    ctx.clearRect(0,0,900,560); ctx.fillStyle="#0a1322"; ctx.fillRect(0,0,900,560);
+    ctx.strokeStyle="#172943"; ctx.lineWidth=1;
+    for(let x=0;x<=900;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,560);ctx.stroke();}
+    for(let y=0;y<=560;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke();}
+    for(const orb of state.orbs){
+      ctx.shadowBlur=18;ctx.shadowColor="#64d8ff";ctx.fillStyle="#64d8ff";
+      ctx.beginPath();ctx.arc(orb.x,orb.y,6,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle="#d8f8ff";ctx.beginPath();ctx.arc(orb.x-2,orb.y-2,2,0,Math.PI*2);ctx.fill();
+    }
+    for(const p of state.players){
+      ctx.shadowBlur=p.id===myId?22:12;ctx.shadowColor=p.color;ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.strokeStyle="#07101c";ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle="#07101c";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(p.name.slice(0,10),p.x,p.y-21);
+      if(p.id===myId){ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,17,0,Math.PI*2);ctx.stroke();}
+    }
+  }
+
+  function sendKeys(){ socket.emit("keys",{up:!!keys.up,down:!!keys.down,left:!!keys.left,right:!!keys.right}); }
+  window.addEventListener("keydown",e=>{const k=keyMap[e.key];if(k){e.preventDefault();keys[k]=true;sendKeys();}});
+  window.addEventListener("keyup",e=>{const k=keyMap[e.key];if(k){keys[k]=false;sendKeys();}});
+  window.addEventListener("blur",()=>{keys={};sendKeys();});
+  document.querySelectorAll(".mobile-controls button").forEach(button=>{
+    const k=button.dataset.key;
+    const down=e=>{e.preventDefault();keys[k]=true;sendKeys();};
+    const up=e=>{e.preventDefault();keys[k]=false;sendKeys();};
+    button.addEventListener("pointerdown",down);
+    button.addEventListener("pointerup",up);
+    button.addEventListener("pointercancel",up);
+    button.addEventListener("pointerleave",up);
+  });
+  setInterval(sendKeys,80);
+})();
+</script>
+</body>
+</html>

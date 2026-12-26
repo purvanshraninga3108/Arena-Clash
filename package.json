@@ -1,0 +1,15 @@
+{
+  "name": "arena-clash-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser-based 2D multiplayer arena prototype using Socket.IO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
